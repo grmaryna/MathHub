@@ -117,25 +117,30 @@
 ```feature
   Сценарій: Продовження в grace-період зберігає доступ
     Припустимо від end_date минуло 3 доби
+    І платіж із externalPaymentId "pay-001" ще не оброблено
     Коли платіжний шлюз підтверджує оплату продовження підписки
     І Scheduler виконує щоденну перевірку підписок
     І Олена відкриває курс
     Тоді Олена має доступ до занять курсу
     І створено нову підписку, що починається "2026-10-02"
+    І платіжний шлюз отримує підтвердження обробки оплати
     І доступ за попередньою підпискою не закрито
+    І Олена не бачить пропозиції продовжити підписку
 ```
 
 ### Кроки сценарію
 | Взаємодія | Виклик | Що відбувається | Крок Gherkin |
 |--|--|--|--|
-| `Payment Gateway` - `SubscriptionService` | `confirmPayment(studentId, courseId, paymentMethod)` | `Payment Gateway` повідомляє про успішну оплату продовження | Коли платіжний шлюз підтверджує оплату продовження підписки |
-| `SubscriptionService` - `Subscription` | `findLatestSubscription(studentId, courseId)` | `SubscriptionService` знаходить попередню підписку Олени (`end_date` = 2026-10-01, статус `grace`) | І учень Олена мала підписку на цей курс з end_date "2026-10-01" (передумова) |
+| `Payment Gateway` - `SubscriptionService` | `confirmPayment(studentId, courseId, paymentMethod, externalPaymentId)` | `Payment Gateway` повідомляє про успішну оплату продовження | Коли платіжний шлюз підтверджує оплату продовження підписки |
+| `SubscriptionService` - `Payment` | `findPaymentByExternalId(externalPaymentId)` | alt: платежу з таким `externalPaymentId` немає, тому обробка триває (якщо платіж уже є — сценарій @REQ-26) | І платіж із externalPaymentId "pay-001" ще не оброблено |
+| `SubscriptionService` - `Subscription` | `findLatestSubscription(studentId, courseId)` | `SubscriptionService` знаходить попередню підписку Олени (`end_date` = 2026-10-01, статус `grace`); для статусу `closed` — сценарій @REQ-25-closed | І учень Олена мала підписку на цей курс з end_date "2026-10-01" (передумова) |
 | `SubscriptionService` - `Course` | `getCourseTerms(courseId)` | `SubscriptionService` отримує `duration` і поточну `price` курсу | внутрішній крок |
 | `SubscriptionService` - `Subscription` | `createSubscription(studentId, courseId, startDate, endDate, paymentMethod, price)` | `SubscriptionService` створює нову підписку: `startDate` = попередній `end_date` + 1 доба, статус `active` | І створено нову підписку, що починається "2026-10-02" |
-| `SubscriptionService` - `Payment` | `createPayment(subscriptionId, externalPaymentId, amount, status)` | `SubscriptionService` зберігає успішний платіж і зв'язує його з новою підпискою | внутрішній крок |
+| `SubscriptionService` - `Payment` | `createPayment(subscriptionId, externalPaymentId, amount, status)` | `SubscriptionService` зберігає успішний платіж і зв'язує його з новою підпискою (платіж після підписки, бо потрібен `subscriptionId`) | внутрішній крок |
+| `SubscriptionService` - `Payment Gateway` | `paymentConfirmed(externalPaymentId)` | `SubscriptionService` надсилає «оплату підтверджено»; без відповіді шлюз повторює `confirmPayment`, що безпечно завдяки перевірці `findPaymentByExternalId` | І платіжний шлюз отримує підтвердження обробки оплати |
 | `Scheduler` - `SubscriptionService` | `runDailyCheck()` | `Scheduler` запускає щоденну перевірку підписок | І `Scheduler` виконує щоденну перевірку підписок |
 | `SubscriptionService` - `Subscription` | `findExpired(today)` | `SubscriptionService` запитує підписки, у яких `end_date` уже минув і статус `active` або `grace`; у списку є попередня підписка Олени (статус `grace`) | Припустимо від end_date минуло 3 доби |
 | `SubscriptionService` - `Subscription` | `findLatestSubscription(studentId, courseId)` | loop: для кожної простроченої підписки `SubscriptionService` перевіряє, чи є новіша підписка | внутрішній крок |
-| `SubscriptionService` - `Subscription` | `updateStatus(subscriptionId, "expired")` | alt: якщо є новіша підписка, `SubscriptionService` позначає стару як `expired` і не закриває доступ; інакше (нової немає) діють сценарії 1 і 2 | Тоді Олена має доступ до занять курсу |
-| `Student` - `SubscriptionService` | `openCourse(courseId)` | `Student` відкриває курс, `SubscriptionService` читає останню підписку (нову, `active`) і повертає посилання на заняття | Тоді Олена має доступ до занять курсу |
-| `SubscriptionService` - `Student` | `returnCourseAccess(lessonLinks)` | opt: пропозиція продовжити додається лише для `grace`/`closed`; для `active` її немає | І Олена не бачить пропозиції продовжити підписку |
+| `SubscriptionService` - `Subscription` | `updateStatus(subscriptionId, "expired")` | alt: якщо є новіша підписка, `SubscriptionService` позначає стару як `expired` і не закриває доступ; інакше (нової немає) діють сценарії 1 і 2 | І доступ за попередньою підпискою не закрито |
+| `Student` - `SubscriptionService` | `openCourse(courseId)` | `Student` відкриває курс, `SubscriptionService` читає останню підписку (нову, `active`); паралельно (`par`) збирає всі заняття і ДЗ та визначає, що пропозиції для `active` немає | Тоді Олена має доступ до занять курсу |
+| `SubscriptionService` - `Student` | `returnCourseAccess(lessons, homework, offer)` | join: `SubscriptionService` надсилає заняття і ДЗ без пропозиції (`offer` порожній, бо статус `active`) | І Олена не бачить пропозиції продовжити підписку |
