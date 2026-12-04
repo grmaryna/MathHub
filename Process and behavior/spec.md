@@ -20,11 +20,11 @@
 
 | № | Роль | Крок | Умова | Повідомлення |
 |--|--|--|--|--|
-| 6 | `Payment Gateway` | повідомляє про успішну оплату продовження | може прийти будь-коли; якщо не прийде до кінця 7-ї доби, крок 4 закриє доступ, але й після закриття оплата приймається (рішення 2) | надсилає `confirmPayment(studentId, courseId, paymentMethod, externalPaymentId)` до `SubscriptionService`; відповідь `paymentConfirmed` у кроці 11 |
+| 6 | `Payment Gateway` | повідомляє про успішну оплату продовження | може прийти будь-коли; якщо не прийде до кінця 7-ї доби, крок 4 закриє доступ, але й після закриття оплата приймається (рішення 2) | надсилає `confirmPayment(studentId, courseId, paymentMethod, externalPaymentId, amount)` до `SubscriptionService`; відповідь `paymentConfirmed` у кроці 11 |
 | 7 | `SubscriptionService` | перевіряє, чи платіж із цим `externalPaymentId` уже оброблено | так: крок 11 (повторно підтвердити, нової підписки не створювати); ні: крок 8 (рішення 5) | - |
 | 8 | `SubscriptionService` | знаходить останню підписку студента на цей курс | статус `active`, `grace` або `closed`: крок 9; якщо підписки немає (перша покупка), це поза межами UC-29 і діє REQ-25 | - |
 | 9 | `SubscriptionService` | бере умови курсу (`duration`, `price`) і рахує дати: для `grace` і `active` `start_date` = `end_date` попередньої + 1 доба (REQ-46); для `closed` `start_date` = день оплати (рішення 3, REQ-25); `end_date` = `start_date` + `duration` | - | - |
-| 10 | `SubscriptionService` | створює нову підписку зі статусом `active`, потім зберігає платіж і зв'язує його з підпискою | платіж після підписки, бо йому потрібен `subscriptionId`, тому це послідовні кроки | - |
+| 10 | `SubscriptionService` | створює нову підписку зі статусом `active`, потім зберігає платіж зі статусом success і сумою amount, отриманою від шлюзу, і зв'язує його з підпискою; price курсу йде в підписку і не підміняє суму платежу | - |
 | 11 | `SubscriptionService` | підтверджує обробку оплати | - | надсилає `paymentConfirmed(externalPaymentId)` до `Payment Gateway`; без відповіді (таймаут) шлюз повторює `confirmPayment`, що безпечно завдяки кроку 7 (рішення 5); у діаграмі це гілка «таймаут» |
  
 | № | Роль | Крок | Умова | Повідомлення |

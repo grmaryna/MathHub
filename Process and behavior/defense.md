@@ -10,9 +10,9 @@
 
 - реакція на відсутність відповіді описана в spec, але не показана в діаграмі
 
-Виправлено в [spec]() та діаграму виправлено в [diagram]()
+Виправлено в [spec](https://github.com/grmaryna/MathHub/commit/8c9cfc7c7246ebf5e48685c90d6d28780cb25859) та діаграму виправлено в [diagram](https://github.com/grmaryna/MathHub/commit/8ba8e495606fa69d53e037803ba5952c2fc2621f)
 
-- 
+- `confirmPayment` не передає `amount`, а платіж його зберігає
 
 Виправлення в [spec]() та в [diagram]()
 
