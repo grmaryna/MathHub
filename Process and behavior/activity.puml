@@ -1,0 +1,233 @@
+
+@startuml
+title UC-29: Закриття доступу до курсу після завершення підписки
+
+skinparam shadowing false
+skinparam activity {
+    BackgroundColor #F9F9F9
+    BorderColor #555555
+    DiamondBackgroundColor #FFF2CC
+    DiamondBorderColor #555555
+    StartColor #333333
+    EndColor #333333
+}
+
+|Student|
+|Scheduler|
+|SubscriptionService|
+|Payment Gateway|
+
+' ==========================================
+' НЕЗАЛЕЖНІ ТРИГЕРИ
+' ==========================================
+
+split
+
+' ==========================================
+' 1. ЩОДЕННА ПЕРЕВІРКА ПІДПИСОК
+' ==========================================
+
+-[hidden]->
+start
+
+|Scheduler|
+:Запустити щоденну перевірку;
+:runDailyCheck();
+
+|SubscriptionService|
+:Знайти всі прострочені підписки
+зі статусом active або grace;
+
+while (Є необроблені підписки?) is (так)
+
+    :Взяти наступну прострочену підписку;
+
+    if (Є новіша підписка
+    цього студента на курс?) then (так)
+
+        :Позначити стару підписку expired;
+        :Доступ не закривати;
+
+    else (ні)
+
+        if (Минуло більше 7 діб
+        від end_date?) then (так)
+
+            :Встановити статус closed;
+
+        else (ні)
+
+            if (Поточний статус active?) then (так)
+                :Встановити статус grace;
+            else (ні)
+                :Залишити статус grace без змін;
+            endif
+
+        endif
+
+    endif
+
+endwhile (ні)
+
+|SubscriptionService|
+:Завершити перевірку;
+:checkCompleted();
+
+|Scheduler|
+:Отримати повідомлення про завершення;
+
+detach
+
+' ==========================================
+' 2. ПІДТВЕРДЖЕННЯ ОПЛАТИ
+' ==========================================
+
+split again
+
+-[hidden]->
+start
+
+|Payment Gateway|
+:Підтвердити успішну оплату;
+:confirmPayment(studentId, courseId,
+paymentMethod, externalPaymentId);
+
+|SubscriptionService|
+:Перевірити externalPaymentId;
+
+if (Платіж уже оброблено?) then (так)
+
+    :Не створювати нову підписку;
+
+else (ні)
+
+    :Знайти останню підписку
+    студента на цей курс;
+
+    if (Статус grace або closed?) then (так)
+
+        :Отримати duration та price курсу;
+
+        if (Попередній статус grace?) then (так)
+            :start_date = попередній end_date + 1 доба;
+        else (closed)
+            :start_date = дата оплати;
+        endif
+
+        :Розрахувати end_date;
+        :Створити нову підписку зі статусом active;
+        :Зберегти платіж і зв'язати його
+        з новою підпискою;
+
+    else (ні)
+
+        :Платіж поза межами UC-29
+        (наприклад, статус active);
+
+    endif
+
+endif
+
+|SubscriptionService|
+:Надіслати підтвердження обробки платежу;
+
+|Payment Gateway|
+:Отримати підтвердження оплати;
+
+detach
+
+' ==========================================
+' 3. ВІДКРИТТЯ КУРСУ
+' ==========================================
+
+split again
+
+-[hidden]->
+start
+
+|Student|
+:Відкрити курс;
+:openCourse(courseId);
+
+|SubscriptionService|
+:Прочитати останню підписку
+студента на курс;
+
+fork
+
+    ' Гілка А: Заняття та ДЗ
+
+    :Зібрати заняття і домашні завдання;
+
+    if (Статус closed?) then (так)
+        :Показати лише заняття і ДЗ,
+        створені до end_date;
+    else (ні)
+        :Показати всі заняття і ДЗ;
+    endif
+
+fork again
+
+    ' Гілка Б: Пропозиція
+
+    if (Статус grace?) then (так)
+        :Запропонувати продовжити підписку;
+    else (ні)
+        if (Статус closed?) then (так)
+            :Запропонувати оформити нову підписку;
+        else (active)
+            :Не формувати пропозицію;
+        endif
+    endif
+
+end fork
+
+:Об'єднати результати обох гілок;
+:Надіслати заняття, ДЗ і пропозицію (якщо є);
+
+|Student|
+:Отримати відповідь;
+
+detach
+
+' ==========================================
+' 4. ЗДАЧА ДОМАШНЬОГО ЗАВДАННЯ
+' ==========================================
+
+split again
+
+-[hidden]->
+start
+
+|Student|
+:Здати домашнє завдання;
+:submitHomework(homeworkId, file);
+
+|SubscriptionService|
+:Прочитати останню підписку;
+:Перевірити статус підписки;
+
+if (Статус active або grace?) then (так)
+
+    :Прийняти здачу ДЗ;
+    :Створити Homework_submission;
+
+    |Student|
+    :Отримати повідомлення
+    «Здачу прийнято»;
+
+else (closed)
+
+    :Відхилити здачу;
+
+    |Student|
+    :Отримати помилку
+    «Доступ закрито»;
+
+endif
+
+detach
+
+end split
+
+@enduml
