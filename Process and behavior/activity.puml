@@ -87,10 +87,10 @@ stop
 split again
 |Payment Gateway|
 :Підтвердити успішну оплату;
-:confirmPayment(studentId, courseId,\npaymentMethod, externalPaymentId) >;
+:confirmPayment(studentId, courseId,\npaymentMethod, externalPaymentId, amount) >;
 
 |SubscriptionService|
-:confirmPayment(studentId, courseId,\npaymentMethod, externalPaymentId) <;
+:confirmPayment(studentId, courseId,\npaymentMethod, externalPaymentId, amount) <;
 :Перевірити externalPaymentId;
 
 if (Платіж уже оброблено?) then (так)
@@ -110,7 +110,7 @@ else (ні)
 
     :Розрахувати end_date;
     :Створити нову підписку зі статусом active;
-    :Зберегти платіж і зв'язати його\nз новою підпискою;
+    :Зберегти платіж (amount від шлюзу)\nі зв'язати його з новою підпискою;
 
 endif
 
