@@ -191,7 +191,6 @@ split again
 if (Статус active або grace?) then (так)
 
     :Прийняти здачу ДЗ;
-    :Створити Homework_submission;
     :«Здачу прийнято» >;
 
     |Student|
