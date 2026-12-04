@@ -1,4 +1,3 @@
-
 @startuml
 title UC-29: Закриття доступу до курсу після завершення підписки
 
@@ -23,9 +22,10 @@ start
 split
   |Scheduler|
   :Запустити щоденну перевірку;
-:runDailyCheck();
+:runDailyCheck() >;
 
 |SubscriptionService|
+:runDailyCheck() <;
 :Знайти всі прострочені підписки
 зі статусом active або grace;
 
@@ -62,10 +62,10 @@ endwhile (ні)
 
 |SubscriptionService|
 :Завершити перевірку;
-:checkCompleted();
+:checkCompleted() >;
 
 |Scheduler|
-:Отримати повідомлення про завершення;
+:checkCompleted() <;
 
 stop
 
@@ -77,9 +77,11 @@ split again
 |Payment Gateway|
 :Підтвердити успішну оплату;
 :confirmPayment(studentId, courseId,
-paymentMethod, externalPaymentId);
+paymentMethod, externalPaymentId) >;
 
 |SubscriptionService|
+:confirmPayment(studentId, courseId,
+paymentMethod, externalPaymentId) <;
 :Перевірити externalPaymentId;
 
 if (Платіж уже оброблено?) then (так)
@@ -116,10 +118,10 @@ else (ні)
 endif
 
 |SubscriptionService|
-:Надіслати підтвердження обробки платежу;
+:paymentConfirmed(externalPaymentId) >;
 
 |Payment Gateway|
-:Отримати підтвердження оплати;
+:paymentConfirmed(externalPaymentId) <;
 
 stop
 
@@ -130,9 +132,10 @@ stop
 split again
 |Student|
 :Відкрити курс;
-:openCourse(courseId);
+:openCourse(courseId) >;
 
 |SubscriptionService|
+:openCourse(courseId) <;
 :Прочитати останню підписку
 студента на курс;
 
@@ -166,10 +169,10 @@ fork again
 end fork
 
 :Об'єднати результати обох гілок;
-:Надіслати заняття, ДЗ і пропозицію (якщо є);
+:returnCourseAccess(lessons, homework, offer) >;
 
 |Student|
-:Отримати відповідь;
+:returnCourseAccess(lessons, homework, offer) <;
 
 stop
 
@@ -180,9 +183,10 @@ stop
 split again
 |Student|
 :Здати домашнє завдання;
-:submitHomework(homeworkId, file);
+:submitHomework(homeworkId, file) >;
 
 |SubscriptionService|
+:submitHomework(homeworkId, file) <;
 :Прочитати останню підписку;
 :Перевірити статус підписки;
 
@@ -190,18 +194,18 @@ if (Статус active або grace?) then (так)
 
     :Прийняти здачу ДЗ;
     :Створити Homework_submission;
+    :«Здачу прийнято» >;
 
     |Student|
-    :Отримати повідомлення
-    «Здачу прийнято»;
+    :«Здачу прийнято» <;
 
 else (closed)
 
     :Відхилити здачу;
+    :Помилка «Доступ закрито» >;
 
     |Student|
-    :Отримати помилку
-    «Доступ закрито»;
+    :Помилка «Доступ закрито» <;
 
 endif
 

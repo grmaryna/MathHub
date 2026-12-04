@@ -350,4 +350,6 @@ end split
 
 1. У PlantUML має бути один початок. Залишаю один start перед split. Кожна гілка починається одразу з потрібної доріжки: [коміт](https://github.com/grmaryna/MathHub/commit/2433305f84c09be5fce95ce2fe231637713fe2fd)
 
-2. Замість `detach` потрібен `stop`: [коміт]()
+2. Замість `detach` потрібен `stop`: [коміт](https://github.com/grmaryna/MathHub/commit/af84b9aaed423bd7aaad38e09e1007336cf08549)
+
+3. Повідомлення мають бути send/receive, а не діями: [коміт]()
