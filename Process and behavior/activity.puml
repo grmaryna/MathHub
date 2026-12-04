@@ -22,27 +22,29 @@ start
 split
   |Scheduler|
   :Запустити щоденну перевірку;
+  note right
+    split = незалежні входи в процес
+    (таймер, повідомлення шлюзу, запити студента).
+    Справжня паралельність лише у fork в openCourse.
+  end note
 :runDailyCheck() >;
 
 |SubscriptionService|
 :runDailyCheck() <;
-:Знайти всі прострочені підписки
-зі статусом active або grace;
+:Знайти всі прострочені підписки\nзі статусом active або grace;
 
 while (Є необроблені підписки?) is (так)
 
     :Взяти наступну прострочену підписку;
 
-    if (Є новіша підписка
-    цього студента на курс?) then (так)
+    if (Є новіша підписка\nцього студента на курс?) then (так)
 
         :Позначити стару підписку expired;
         :Доступ не закривати;
 
     else (ні)
 
-        if (Минуло більше 7 діб
-        від end_date?) then (так)
+        if (Минуло більше 7 діб\nвід end_date?) then (так)
 
             :Встановити статус closed;
 
@@ -76,12 +78,10 @@ stop
 split again
 |Payment Gateway|
 :Підтвердити успішну оплату;
-:confirmPayment(studentId, courseId,
-paymentMethod, externalPaymentId) >;
+:confirmPayment(studentId, courseId,\npaymentMethod, externalPaymentId) >;
 
 |SubscriptionService|
-:confirmPayment(studentId, courseId,
-paymentMethod, externalPaymentId) <;
+:confirmPayment(studentId, courseId,\npaymentMethod, externalPaymentId) <;
 :Перевірити externalPaymentId;
 
 if (Платіж уже оброблено?) then (так)
@@ -90,8 +90,7 @@ if (Платіж уже оброблено?) then (так)
 
 else (ні)
 
-    :Знайти останню підписку
-    студента на цей курс;
+    :Знайти останню підписку\nстудента на цей курс;
 
     if (Статус grace або closed?) then (так)
 
@@ -105,8 +104,7 @@ else (ні)
 
         :Розрахувати end_date;
         :Створити нову підписку зі статусом active;
-        :Зберегти платіж і зв'язати його
-        з новою підпискою;
+        :Зберегти платіж і зв'язати його\nз новою підпискою;
 
     else (ні)
         :Платіж поза межами UC-29\n(статус active);
@@ -134,8 +132,7 @@ split again
 
 |SubscriptionService|
 :openCourse(courseId) <;
-:Прочитати останню підписку
-студента на курс;
+:Прочитати останню підписку\nстудента на курс;
 
 fork
 
@@ -144,8 +141,7 @@ fork
     :Зібрати заняття і домашні завдання;
 
     if (Статус closed?) then (так)
-        :Показати лише заняття і ДЗ,
-        створені до end_date;
+        :Показати лише заняття і ДЗ,\nстворені до end_date;
     else (ні)
         :Показати всі заняття і ДЗ;
     endif
@@ -206,6 +202,20 @@ else (closed)
 
 endif
 
+stop
+
+split again
+|Student|
+:Відкрити свої результати;
+:getSubmissionResults(courseId) >;
+
+|SubscriptionService|
+:getSubmissionResults(courseId) <;
+:Прочитати здачі зі статусом graded\n(статус підписки не перевіряти);
+:grade, feedback >;
+
+|Student|
+:grade, feedback <;
 stop
 
 end split
