@@ -17,21 +17,12 @@ skinparam activity {
 |SubscriptionService|
 |Payment Gateway|
 
-' ==========================================
-' НЕЗАЛЕЖНІ ТРИГЕРИ
-' ==========================================
-
-split
-
-' ==========================================
-' 1. ЩОДЕННА ПЕРЕВІРКА ПІДПИСОК
-' ==========================================
-
--[hidden]->
+|Scheduler|
 start
 
-|Scheduler|
-:Запустити щоденну перевірку;
+split
+  |Scheduler|
+  :Запустити щоденну перевірку;
 :runDailyCheck();
 
 |SubscriptionService|
@@ -83,10 +74,6 @@ detach
 ' ==========================================
 
 split again
-
--[hidden]->
-start
-
 |Payment Gateway|
 :Підтвердити успішну оплату;
 :confirmPayment(studentId, courseId,
@@ -141,10 +128,6 @@ detach
 ' ==========================================
 
 split again
-
--[hidden]->
-start
-
 |Student|
 :Відкрити курс;
 :openCourse(courseId);
@@ -195,10 +178,6 @@ detach
 ' ==========================================
 
 split again
-
--[hidden]->
-start
-
 |Student|
 :Здати домашнє завдання;
 :submitHomework(homeworkId, file);
