@@ -67,7 +67,16 @@ endwhile (ні)
 :checkCompleted() >;
 
 |Scheduler|
-:checkCompleted() <;
+if (checkCompleted отримано?) then (так)
+    :checkCompleted() <;
+else (ні)
+    :Нічого не робити;
+    note right
+      наступний щоденний запуск повторить перевірку;
+      це безпечно, бо вибірка прострочених
+      active/grace дасть той самий результат
+    end note
+endif
 
 stop
 
@@ -109,9 +118,18 @@ endif
 :paymentConfirmed(externalPaymentId) >;
 
 |Payment Gateway|
-:paymentConfirmed(externalPaymentId) <;
-
-stop
+if (paymentConfirmed отримано\nу межах таймауту?) then (так)
+    :paymentConfirmed(externalPaymentId) <;
+    stop
+else (ні, таймаут)
+    :Повторити confirmPayment;
+    note right
+      повтор знову проходить перевірку
+      externalPaymentId: підписку і платіж
+      не дублюємо, лише повторно підтверджуємо
+    end note
+    stop
+endif
 
 ' ==========================================
 ' 3. ВІДКРИТТЯ КУРСУ
@@ -158,9 +176,17 @@ end fork
 :returnCourseAccess(lessons, homework, offer) >;
 
 |Student|
-:returnCourseAccess(lessons, homework, offer) <;
-
-stop
+if (Відповідь отримано\nу межах таймауту?) then (так)
+    :returnCourseAccess(lessons, homework, offer) <;
+    stop
+else (ні, таймаут)
+    :Повторити openCourse(courseId);
+    note right
+      openCourse лише читає,
+      тому повтор не змінює стан
+    end note
+    stop
+endif
 
 ' ==========================================
 ' 4. ЗДАЧА ДОМАШНЬОГО ЗАВДАННЯ
@@ -195,6 +221,10 @@ else (closed)
 endif
 
 stop
+
+' ==========================================
+' 5. РЕЗУЛЬТАТИ ЗДАЧ
+' ==========================================
 
 split again
 |Student|
