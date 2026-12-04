@@ -25,7 +25,7 @@
 | 8 | `SubscriptionService` | знаходить попередню підписку студента на цей курс | статус `grace` або `closed`: крок 9; інші статуси (`active`) поза межами UC-29 (рішення 7) | - |
 | 9 | `SubscriptionService` | бере умови курсу (`duration`, `price`) і рахує дати: для `grace` `start_date` = `end_date` попередньої + 1 доба; для `closed` `start_date` = день оплати (рішення 3); `end_date` = `start_date` + `duration` | - | - |
 | 10 | `SubscriptionService` | створює нову підписку зі статусом `active`, потім зберігає платіж і зв'язує його з підпискою | платіж після підписки, бо йому потрібен `subscriptionId`, тому це послідовні кроки | - |
-| 11 | `SubscriptionService` | підтверджує обробку оплати | - | надсилає «оплату підтверджено» до `Payment Gateway`; без відповіді шлюз повторює `confirmPayment`, що безпечно завдяки кроку 7 (рішення 5) |
+| 11 | `SubscriptionService` | підтверджує обробку оплати | - | надсилає `paymentConfirmed(externalPaymentId)` до `Payment Gateway`; без відповіді шлюз повторює `confirmPayment`, що безпечно завдяки кроку 7 (рішення 5) |
  
 | № | Роль | Крок | Умова | Повідомлення |
 |--|--|--|--|--|
