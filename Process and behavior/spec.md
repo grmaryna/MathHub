@@ -1,6 +1,6 @@
 # Завдання 4: Процес / поведінка (Activity, BPMN або машина станів)
 
-## UC-29: Закриття доступу до курсу після завершення підписки
+## [UC-29](/Sequence%20Diagram/UC-29.feature): Закриття доступу до курсу після завершення підписки 
 
 ### Ролі
 | № | Роль | Що робить? |
@@ -59,5 +59,5 @@
 | `runDailyCheck()` (`Scheduler` - `SubscriptionService`) | `checkCompleted()` | `Scheduler` нічого не робить, наступний запуск повторює перевірку; безпечно, бо вибірка `active`/`grace` дає той самий результат | `runDailyCheck()`, `checkCompleted()` |
 | `confirmPayment(studentId, courseId, paymentMethod, externalPaymentId, amount)` (`Payment Gateway` - `SubscriptionService`) | `paymentConfirmed(externalPaymentId)` | таймаут: шлюз повторює confirmPayment; дубль не створює підписку (перевірка `externalPaymentId`) | `confirmPayment(studentId, courseId, paymentMethod)`, відповідь «оплату підтверджено» |
 | `openCourse(courseId)` (`Student` - `SubscriptionService`) | `returnCourseAccess(lessons, homework, offer)` | таймаут: `Student` повторює запит; стан не змінюється, бо `openCourse` лише читає | `openCourse(courseId)`, `return` без назви |
-| `submitHomework(homeworkId, file)` (`Student` - `SubscriptionService`) | «Здачу прийнято» або помилка «Доступ закрито» |--| `submitHomework(homeworkId, file)`, ті самі відповіді |
+| `submitHomework(homeworkId, file)` (`Student` → `SubscriptionService`) | «Здачу прийнято» або помилка «Доступ закрито» | таймаут: `Student` повторює запит; кожна здача створює окремий запис `Homework_submission` (REQ-20), тому повтор дає дубль, що допустимо | `submitHomework(homeworkId, file)`, ті самі відповіді |
 | `getSubmissionResults(courseId)` (`Student` - `SubscriptionService`) | `grade`, `feedback` | `Student` повторює запит; стан не змінюється, бо запит лише читає | `getSubmissionResults(courseId)`, оцінка і фідбек l|
