@@ -36,14 +36,14 @@
  
 | № | Роль | Крок | Умова | Повідомлення |
 |--|--|--|--|--|
-| 16 | `Student` | здає ДЗ | - | надсилає `submitHomework(homeworkId, file)` до `SubscriptionService` |
+| 16 | `Student` | здає ДЗ | - | надсилає `submitHomework(homeworkId, file)` до `SubscriptionService`; відповідь у кроках 18-19; без відповіді (таймаут) `Student` повторює запит, кожна здача створює окремий запис `Homework_submission`, тому повтор дає дубль, що допустимо |
 | 17 | `SubscriptionService` | читає останню підписку і перевіряє статус | `active` або `grace`: крок 18; `closed`: крок 19 | - |
 | 18 | `SubscriptionService` | приймає здачу (запис `Homework_submission` створюється за кадром) | - | надсилає «здачу прийнято» до `Student` |
 | 19 | `SubscriptionService` | відхиляє здачу | - | надсилає помилку «доступ закрито» до `Student` |
 
 | № | Роль | Крок | Умова | Повідомлення |
 |--|--|--|--|--|
-| 20 | `Student` | відкриває свої результати | - | надсилає `getSubmissionResults(courseId)` до `SubscriptionService` |
+| 20 | `Student` | відкриває свої результати | - | надсилає `getSubmissionResults(courseId)` до `SubscriptionService`; відповідь у кроці 21; без відповіді `Student` повторює запит, стан не змінюється, бо запит лише читає |
 | 21 | `SubscriptionService` | читає здачі студента за курсом зі статусом `graded`; статус підписки не перевіряє | історія і оцінки доступні за будь-якого статусу підписки (REQ-32) | надсилає `grade` і `feedback` до `Student` |
 
 ## Обрана форма
