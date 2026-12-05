@@ -207,20 +207,26 @@ if (Статус active або grace?) then (так)
     :Прийняти здачу ДЗ;
     :«Здачу прийнято» >;
 
-    |Student|
-    :«Здачу прийнято» <;
-
 else (closed)
 
     :Відхилити здачу;
     :Помилка «Доступ закрито» >;
 
-    |Student|
-    :Помилка «Доступ закрито» <;
-
 endif
 
-stop
+|Student|
+if (Відповідь отримано\nу межах таймауту?) then (так)
+    :Відповідь отримано\n(«Здачу прийнято» або «Доступ закрито») <;
+    stop
+else (ні, таймаут)
+    :Повторити submitHomework(homeworkId, file);
+    note right
+      кожна здача створює окремий запис Homework_submission,
+      тому повтор дає дубль; це допустимо:
+      вимоги дозволяють кілька здач одного ДЗ
+    end note
+    stop
+endif
 
 ' ==========================================
 ' 5. РЕЗУЛЬТАТИ ЗДАЧ
@@ -237,8 +243,17 @@ split again
 :grade, feedback >;
 
 |Student|
-:grade, feedback <;
-stop
+if (Відповідь отримано\nу межах таймауту?) then (так)
+    :grade, feedback <;
+    stop
+else (ні, таймаут)
+    :Повторити getSubmissionResults(courseId);
+    note right
+      запит лише читає,
+      тому повтор не змінює стан
+    end note
+    stop
+endif
 
 end split
 
