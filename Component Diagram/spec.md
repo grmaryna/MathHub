@@ -9,7 +9,7 @@
 | 3 | Сервіс | `Account Service` | реєстрація, підтвердження email, вхід, паролі, акаунти учнів до 14 років, запрошення викладача, перевірка права діяти від імені учня за віком (рішення 8) | REQ-01…05, 08…10, 29, 43, 47, 48; ER: `Parent`, `Student`, `Teacher` |
 | 4 | Сервіс | `Course Service` | курси, заняття, каталог, записи, редагування, деактивація | REQ-11…13, 15, 16, 40, 41, 44, 45, 49, 50; ER: `Course`, `Lesson` |
 | 5 | Сервіс | `Homework Service` | ДЗ, здачі, оцінювання, результати; файли ДЗ і здач зберігає через `File Storage` | REQ-17…24; ER: `Homework`, `Homework_submission` |
-| 6 | Сервіс | `Subscription Service` | підписки, правила доступу (`active`/`grace`/`closed`/`expired`), оплата (прийом `confirmPayment`, таймаут 30 с, платежі), промокоди, продовження, скасування | REQ-25…37, 42, 43, 46; ER: `Subscription` (сутностей `Payment` і `PromoCode` в ER немає, див. примітку після таблиці інтерфейсів); `SubscriptionService` із Завдань 3-4 |
+| 6 | Сервіс | `Subscription Service` | підписки, правила доступу (`active`/`grace`/`closed`/`expired`), оплата (прийом `confirmPayment`, таймаут 30 с, платежі), промокоди, продовження, скасування | REQ-25…37, 42, 43, 46; ER: `Subscription` (сутностей `Payment` і `PromoCode` в ER немає) |
 | 7 | Сервіс | `Notification Service` | усі листи: підтвердження, запрошення, нове ДЗ, оцінка, нагадування; адреси отримувачів бере з `IUserRepository` (рішення 6) | REQ-01, 10, 19, 24, 30, 47 |
 | 8 | Сервіс | `Scheduler` | щоденні задачі: перевірка підписок, нагадування | REQ-30…32 |
 | 9 | Data Access | `Data Access` | репозиторії всіх сутностей, єдиний доступ до БД | уся ER-модель |
@@ -22,8 +22,6 @@
 |--|--|--|--|
 | `Payment Gateway` | підтверджує або відхиляє оплату | `Subscription Service`: шлюз повідомляє `confirmPayment`, система надсилає запит на оплату | REQ-25…27, 46 |
 | `Email Provider` | доставляє листи | `Notification Service` | REQ-01, 10, 19, 24, 30, 47 |
-
-SMS-провайдер, OAuth/Identity-провайдер і зовнішні API не використовуються: у вимогах їх немає (вхід лише за email і паролем, сповіщення лише листами).
 
 ## Свідомі рішення
 
@@ -79,18 +77,6 @@ SMS-провайдер, OAuth/Identity-провайдер і зовнішні AP
 | 18 | `ISql` | `Database` | `Data Access` | SQL-запити | ER |
 | 19 | `IWebAccess` | `Web UI` | користувачі (`Guest`, `Student`, `Parent`, `Teacher`, `Admin`) | дії в браузері: форми, перегляд каталогу, кабінети | REQ-04…07, 40; US-01…26 |
 | 20 | `IFileStorage` | `File Storage` | `Homework Service`, `Backend API` | `saveFile(file)` → `fileUrl`, `getFile(fileUrl)` | ER: `Homework.attachment_url`, `Homework_submission.file_url`; sequence `submitHomework`; REQ-17, 20, 21; рішення 7 |
-
-### Примітка: розбіжності з ER-моделлю
-
-ER-модель лишена без змін (8 сутностей: `Parent`, `Student`, `Teacher`, `Course`, `Lesson`, `Homework`, `Homework_submission`, `Subscription`). Операції інтерфейсу 17 описують те, що потрібно за вимогами, тому частина з них не має відповідного сховища в ER. Ці розбіжності зафіксовано в аудиті як відкриті:
-
-| Операція / елемент spec | Чого бракує в ER |
-|--|--|
-| `createPayment(...)`, `findByExternalPaymentId(...)`, платіж `failed` (REQ-27) | сутності `Payment` (в ER лише `payment_method` і `price` у `Subscription`) |
-| `updateStatus(subscriptionId, status)`, правила `active`/`grace`/`closed`/`expired` | поля `Subscription.status` |
-| `getCourseTerms(courseId)` → (duration, price) | поля тривалості в `Course` |
-| `createPromoCode`, `findPromoCode`, `deactivatePromoCode`, `initiatePayment(..., promoCode)` (REQ-33…37) | сутності `PromoCode` і посилання на неї |
-| `confirmEmail`, `inviteTeacher` | полів чи сутності для токенів підтвердження і запрошення |
 
 ## Залежності
 
