@@ -5,8 +5,8 @@
 | № | Шар | Компонент | Що робить | Звідки взявся |
 |--|--|--|--|--|
 | 1 | UI | `Web UI` | реєстрація і вхід, каталог, кабінети, курс, ДЗ, оплата, адмін-панель | REQ-04, 05, 06, 07, 40; US-01…26 |
-| 2 | API | `Backend API` | єдина точка входу для користувачів: сесія, перевірка ролі й видимості даних, маршрутизація до сервісів (виняток: вебхук платіжного шлюзу, див. рішення 5) | REQ-05, 06, 07 |
-| 3 | Сервіс | `Account Service` | реєстрація, підтвердження email, вхід, паролі, акаунти учнів до 14 років, запрошення викладача | REQ-01…05, 08…10, 47, 48; ER: `Parent`, `Student`, `Teacher` |
+| 2 | API | `Backend API` | єдина точка входу для користувачів: сесія, перевірка ролі й видимості даних, перевірка права діяти від імені учня до 14 років через `IAccountService` (рішення 8), маршрутизація до сервісів (виняток: вебхук платіжного шлюзу, див. рішення 5) | REQ-05, 06, 07, 29, 43 |
+| 3 | Сервіс | `Account Service` | реєстрація, підтвердження email, вхід, паролі, акаунти учнів до 14 років, запрошення викладача, перевірка права діяти від імені учня за віком (рішення 8) | REQ-01…05, 08…10, 29, 43, 47, 48; ER: `Parent`, `Student`, `Teacher` |
 | 4 | Сервіс | `Course Service` | курси, заняття, каталог, записи, редагування, деактивація | REQ-11…13, 15, 16, 40, 41, 44, 45, 49, 50; ER: `Course`, `Lesson` |
 | 5 | Сервіс | `Homework Service` | ДЗ, здачі, оцінювання, результати; файли ДЗ і здач зберігає через `File Storage` | REQ-17…24; ER: `Homework`, `Homework_submission` |
 | 6 | Сервіс | `Subscription Service` | підписки, правила доступу (`active`/`grace`/`closed`/`expired`), оплата (прийом `confirmPayment`, таймаут 30 с, платежі), промокоди, продовження, скасування | REQ-25…37, 42, 43, 46; ER: `Subscription` (сутностей `Payment` і `PromoCode` в ER немає, див. примітку після таблиці інтерфейсів); `SubscriptionService` із Завдань 3-4 |
@@ -36,6 +36,7 @@ SMS-провайдер, OAuth/Identity-провайдер і зовнішні AP
 | 5 | Вебхук `Payment Gateway` (`confirmPayment`) іде напряму в `Subscription Service`, повз `Backend API` | шлюз не користувач: у нього немає сесії та ролі, тому перевірка ролей `Backend API` до нього не застосовна; запит автентифікується підписом шлюзу. Це єдиний виняток із правила «єдина точка входу» |
 | 6 | `Notification Service` читає адреси через `IUserRepository` (лише читання); `INotification` приймає ідентифікатор отримувача | `Subscription Service` не має доступу до даних користувачів, тож адресу не може передати; винятком є `sendTeacherInvitation(email, ...)`: запрошений ще не є користувачем і адреса передається явно. Ціна: ще одна залежність від `Data Access` |
 | 7 | Файли ДЗ зберігає окремий внутрішній компонент `File Storage` (`IFileStorage`), а не `Database`; `Homework Service` зберігає файл у ньому і записує отриманий `fileUrl` у `Homework.attachment_url` або `Homework_submission.file_url` через `IHomeworkRepository`; `Subscription Service` файл лише передає далі; `Backend API` віддає файл після перевірки ролі й видимості | ER містить лише посилання, а реляційна БД не призначена для файлів; внутрішній компонент не додає точки перетину межі. Альтернатива: зовнішнє хмарне сховище (було б п'яте перетинання межі). Ціна: ще один компонент |
+| 8 | Правило віку (REQ-29, 43: учню до 14 років оплатити курс чи скасувати підписку може лише `Parent`) перевіряє `Backend API` через `Account Service` (`canActForStudent(actorId, studentId)`) перед викликом `ISubscriptionBilling`; `Subscription Service` вік не перевіряє й довіряє `Backend API` | `Account Service` володіє `Parent`/`Student` (`birth_date`, `parent_id`), а перевірка прав і є завданням `Backend API`; нових залежностей немає. Альтернатива: дати `Subscription Service` читання `IUserRepository` (суперечить рішенню 6, нова залежність). Ціна: правило живе в шарі API, тому будь-який новий вхід до `ISubscriptionBilling` повинен його викликати |
 
 ## Межа системи
 
@@ -59,13 +60,13 @@ SMS-провайдер, OAuth/Identity-провайдер і зовнішні AP
 | № | Інтерфейс | Надає (provided) | Потребують (required) | Операції | Звідки |
 |--|--|--|--|--|--|
 | 1 | `IWebApi` | `Backend API` | `Web UI` | HTTP-ендпоінти за ролями: реєстрація і вхід, каталог, кабінети, `openCourse`, `submitHomework`, `getSubmissionResults`, оцінювання, оплата, адмін-операції | REQ-01…07, 40; повідомлення `Student` → система в sequence |
-| 2 | `IAccountService` | `Account Service` | `Backend API` | `registerUser`, `confirmEmail`, `authenticate`, `changePassword`, `createStudentByParent`, `inviteTeacher`, `getChildren` | REQ-01…05, 08…10, 47, 48 |
+| 2 | `IAccountService` | `Account Service` | `Backend API` | `registerUser`, `confirmEmail`, `authenticate`, `changePassword`, `createStudentByParent`, `inviteTeacher`, `getChildren`, `canActForStudent(actorId, studentId)` (учню до 14 років дозволено лише `Parent`) | REQ-01…05, 08…10, 29, 43, 47, 48; рішення 8 |
 | 3 | `ICourseService` | `Course Service` | `Backend API` | `getCatalog`, `createCourse`, `updateCourse`, `setCourseActive`, `addLesson`, `setRecordingUrl` | REQ-11…13, 15, 40, 44, 45, 49, 50 |
 | 4 | `ICourseCatalog` | `Course Service` | `Subscription Service`, `Homework Service` | `getCourseTerms(courseId)` → (duration, price), `getLessons(courseId)`, `getLesson(lessonId)` (власник курсу) | sequence REQ-46 (`getCourseTerms`), `openCourse`; REQ-17 |
 | 5 | `IHomeworkService` | `Homework Service` | `Backend API` | `createHomework(..., attachment)`, `getUngradedSubmissions`, `gradeSubmission` | REQ-17, 18, 22, 23 |
 | 6 | `IHomeworkAccess` | `Homework Service` | `Subscription Service` | `getHomework(courseId)`, `saveSubmission(studentId, homeworkId, file)`, `findGradedSubmissions(studentId, courseId)` | sequence `submitHomework`, `getSubmissionResults`; REQ-20, 21 |
 | 7 | `ISubscriptionAccess` | `Subscription Service` | `Backend API` | `openCourse(courseId)`, `submitHomework(homeworkId, file)`, `getSubmissionResults(courseId)` | sequence REQ-31, REQ-32-closed, REQ-32-history; процес, кроки 12-21 |
-| 8 | `ISubscriptionBilling` | `Subscription Service` | `Backend API` | `initiatePayment(courseId, promoCode)`, `cancelSubscription(subscriptionId)`, `createPromoCode`, `deactivatePromoCode` | REQ-25, 28, 29, 33…37, 42, 43 (поза sequence) |
+| 8 | `ISubscriptionBilling` | `Subscription Service` | `Backend API` | `initiatePayment(studentId, courseId, promoCode)`, `cancelSubscription(subscriptionId)`, `createPromoCode`, `deactivatePromoCode` | REQ-25, 28, 29, 33…37, 42, 43 (поза sequence); право ініціювати перевіряє `Backend API`, рішення 8 |
 | 9 | `IDailyCheck` | `Subscription Service` | `Scheduler` | `runDailyCheck()` → `checkCompleted()`; `sendRenewalReminders()` (поза sequence) | sequence, процес, кроки 1-5; REQ-30 |
 | 10 | `IPaymentCallback` | `Subscription Service` | `Payment Gateway` | `confirmPayment(studentId, courseId, paymentMethod, externalPaymentId, amount)` → `paymentConfirmed(externalPaymentId)` | sequence REQ-46; процес, кроки 6-11; REQ-25, 26, 46 |
 | 11 | `IPaymentRequest` | `Payment Gateway` | `Subscription Service` | `requestPayment(amount, studentId, courseId)` → результат (відхилено або таймаут 30 с, платіж `failed`) | REQ-27 (немає в sequence і процесі) |
@@ -96,7 +97,7 @@ ER-модель лишена без змін (8 сутностей: `Parent`, `S
 | № | Від | До | Через інтерфейс | Звідки |
 |--|--|--|--|--|
 | 1 | `Web UI` | `Backend API` | `IWebApi` | REQ-05, 06, 07 |
-| 2 | `Backend API` | `Account Service` | `IAccountService` | REQ-01…05, 08…10 |
+| 2 | `Backend API` | `Account Service` | `IAccountService` | REQ-01…05, 08…10, 29, 43; рішення 8 |
 | 3 | `Backend API` | `Course Service` | `ICourseService` | REQ-11…13, 15, 40 |
 | 4 | `Backend API` | `Homework Service` | `IHomeworkService` | REQ-17…23 |
 | 5 | `Backend API` | `Subscription Service` | `ISubscriptionAccess`, `ISubscriptionBilling` | sequence, REQ-25…37 |

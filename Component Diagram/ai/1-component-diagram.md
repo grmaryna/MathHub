@@ -136,4 +136,3 @@ DA ..> ISql
 ### Коментар
 
 Актори використовують інтерфейс, тож це required, а не суцільна стрілка. Виправлено [комітом](https://github.com/grmaryna/MathHub/commit/c3bfa900b26ad47cd43062486be76f08adce3425).
-
