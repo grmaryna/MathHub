@@ -8,12 +8,13 @@
 | 2 | API | `Backend API` | єдина точка входу для користувачів: сесія, перевірка ролі й видимості даних, маршрутизація до сервісів (виняток: вебхук платіжного шлюзу, див. рішення 5) | REQ-05, 06, 07 |
 | 3 | Сервіс | `Account Service` | реєстрація, підтвердження email, вхід, паролі, акаунти учнів до 14 років, запрошення викладача | REQ-01…05, 08…10, 47, 48; ER: `Parent`, `Student`, `Teacher` |
 | 4 | Сервіс | `Course Service` | курси, заняття, каталог, записи, редагування, деактивація | REQ-11…13, 15, 16, 40, 41, 44, 45, 49, 50; ER: `Course`, `Lesson` |
-| 5 | Сервіс | `Homework Service` | ДЗ, здачі, оцінювання, результати | REQ-17…24; ER: `Homework`, `Homework_submission` |
+| 5 | Сервіс | `Homework Service` | ДЗ, здачі, оцінювання, результати; файли ДЗ і здач зберігає через `File Storage` | REQ-17…24; ER: `Homework`, `Homework_submission` |
 | 6 | Сервіс | `Subscription Service` | підписки, правила доступу (`active`/`grace`/`closed`/`expired`), оплата (прийом `confirmPayment`, таймаут 30 с, платежі), промокоди, продовження, скасування | REQ-25…37, 42, 43, 46; ER: `Subscription` (сутностей `Payment` і `PromoCode` в ER немає, див. примітку після таблиці інтерфейсів); `SubscriptionService` із Завдань 3-4 |
 | 7 | Сервіс | `Notification Service` | усі листи: підтвердження, запрошення, нове ДЗ, оцінка, нагадування; адреси отримувачів бере з `IUserRepository` (рішення 6) | REQ-01, 10, 19, 24, 30, 47 |
 | 8 | Сервіс | `Scheduler` | щоденні задачі: перевірка підписок, нагадування | REQ-30…32 |
 | 9 | Data Access | `Data Access` | репозиторії всіх сутностей, єдиний доступ до БД | уся ER-модель |
 | 10 | БД | `Database` | реляційна БД | уся ER-модель |
+| 11 | Сховище | `File Storage` | зберігає самі файли ДЗ (умови від викладача, здачі учнів), видає `fileUrl`; у БД лишається лише посилання | ER: `Homework.attachment_url`, `Homework_submission.file_url`; REQ-17, 20, 21; sequence `submitHomework` |
 
 ## Зовнішні інтеграції
 
@@ -34,10 +35,11 @@ SMS-провайдер, OAuth/Identity-провайдер і зовнішні AP
 | 4 | `Homework Service` читає підписки через `ISubscriptionRepository`, а не через `Subscription Service` | `Subscription Service` уже залежить від `Homework Service`, зворотна залежність створила б цикл. Читання потрібне для перевірки доступу до курсу під час роботи з ДЗ; ціна: логіка статусів `active`/`grace`/`closed`/`expired` може дублюватися |
 | 5 | Вебхук `Payment Gateway` (`confirmPayment`) іде напряму в `Subscription Service`, повз `Backend API` | шлюз не користувач: у нього немає сесії та ролі, тому перевірка ролей `Backend API` до нього не застосовна; запит автентифікується підписом шлюзу. Це єдиний виняток із правила «єдина точка входу» |
 | 6 | `Notification Service` читає адреси через `IUserRepository` (лише читання); `INotification` приймає ідентифікатор отримувача | `Subscription Service` не має доступу до даних користувачів, тож адресу не може передати; винятком є `sendTeacherInvitation(email, ...)`: запрошений ще не є користувачем і адреса передається явно. Ціна: ще одна залежність від `Data Access` |
+| 7 | Файли ДЗ зберігає окремий внутрішній компонент `File Storage` (`IFileStorage`), а не `Database`; `Homework Service` зберігає файл у ньому і записує отриманий `fileUrl` у `Homework.attachment_url` або `Homework_submission.file_url` через `IHomeworkRepository`; `Subscription Service` файл лише передає далі; `Backend API` віддає файл після перевірки ролі й видимості | ER містить лише посилання, а реляційна БД не призначена для файлів; внутрішній компонент не додає точки перетину межі. Альтернатива: зовнішнє хмарне сховище (було б п'яте перетинання межі). Ціна: ще один компонент |
 
 ## Межа системи
 
-**Всередині:** `Web UI`, `Backend API`, `Account Service`, `Course Service`, `Homework Service`, `Subscription Service`, `Notification Service`, `Scheduler`, `Data Access`, `Database`.
+**Всередині:** `Web UI`, `Backend API`, `Account Service`, `Course Service`, `Homework Service`, `Subscription Service`, `Notification Service`, `Scheduler`, `Data Access`, `Database`, `File Storage`.
 
 **Ззовні:** `Payment Gateway`, `Email Provider`; користувачі `Guest`, `Student`, `Parent`, `Teacher`, `Admin` (актори).
 
@@ -50,7 +52,7 @@ SMS-провайдер, OAuth/Identity-провайдер і зовнішні AP
 | 3 | `IPaymentRequest` | `Payment Gateway` | `Subscription Service` | `Subscription Service` → `Payment Gateway` |
 | 4 | `IEmailDelivery` | `Email Provider` | `Notification Service` | `Notification Service` → `Email Provider` |
 
-`Scheduler`, `Data Access` і `Database` межу не перетинають: вони взаємодіють лише з компонентами всередині системи. Інших точок перетину немає.
+`Scheduler`, `Data Access`, `Database` і `File Storage` межу не перетинають: вони взаємодіють лише з компонентами всередині системи. Інших точок перетину немає.
 
 ## Інтерфейси (provided / required)
 
@@ -60,7 +62,7 @@ SMS-провайдер, OAuth/Identity-провайдер і зовнішні AP
 | 2 | `IAccountService` | `Account Service` | `Backend API` | `registerUser`, `confirmEmail`, `authenticate`, `changePassword`, `createStudentByParent`, `inviteTeacher`, `getChildren` | REQ-01…05, 08…10, 47, 48 |
 | 3 | `ICourseService` | `Course Service` | `Backend API` | `getCatalog`, `createCourse`, `updateCourse`, `setCourseActive`, `addLesson`, `setRecordingUrl` | REQ-11…13, 15, 40, 44, 45, 49, 50 |
 | 4 | `ICourseCatalog` | `Course Service` | `Subscription Service`, `Homework Service` | `getCourseTerms(courseId)` → (duration, price), `getLessons(courseId)`, `getLesson(lessonId)` (власник курсу) | sequence REQ-46 (`getCourseTerms`), `openCourse`; REQ-17 |
-| 5 | `IHomeworkService` | `Homework Service` | `Backend API` | `createHomework`, `getUngradedSubmissions`, `gradeSubmission` | REQ-17, 18, 22, 23 |
+| 5 | `IHomeworkService` | `Homework Service` | `Backend API` | `createHomework(..., attachment)`, `getUngradedSubmissions`, `gradeSubmission` | REQ-17, 18, 22, 23 |
 | 6 | `IHomeworkAccess` | `Homework Service` | `Subscription Service` | `getHomework(courseId)`, `saveSubmission(studentId, homeworkId, file)`, `findGradedSubmissions(studentId, courseId)` | sequence `submitHomework`, `getSubmissionResults`; REQ-20, 21 |
 | 7 | `ISubscriptionAccess` | `Subscription Service` | `Backend API` | `openCourse(courseId)`, `submitHomework(homeworkId, file)`, `getSubmissionResults(courseId)` | sequence REQ-31, REQ-32-closed, REQ-32-history; процес, кроки 12-21 |
 | 8 | `ISubscriptionBilling` | `Subscription Service` | `Backend API` | `initiatePayment(courseId, promoCode)`, `cancelSubscription(subscriptionId)`, `createPromoCode`, `deactivatePromoCode` | REQ-25, 28, 29, 33…37, 42, 43 (поза sequence) |
@@ -75,6 +77,7 @@ SMS-провайдер, OAuth/Identity-провайдер і зовнішні AP
 | 17 | `ISubscriptionRepository` | `Data Access` | `Subscription Service`, `Homework Service` (читання) | `findExpired(today)`, `findByStudentAndCourse(studentId, courseId)`, `updateStatus(subscriptionId, status)`, `createSubscription(...)`, `createPayment(...)`, `findByExternalPaymentId(externalPaymentId)`, `createPromoCode(...)`, `findPromoCode(code)`, `deactivatePromoCode(code)` | sequence REQ-31, REQ-32-closed (`openCourse`, `submitHomework`), процес; REQ-33…37; рішення 4 |
 | 18 | `ISql` | `Database` | `Data Access` | SQL-запити | ER |
 | 19 | `IWebAccess` | `Web UI` | користувачі (`Guest`, `Student`, `Parent`, `Teacher`, `Admin`) | дії в браузері: форми, перегляд каталогу, кабінети | REQ-04…07, 40; US-01…26 |
+| 20 | `IFileStorage` | `File Storage` | `Homework Service`, `Backend API` | `saveFile(file)` → `fileUrl`, `getFile(fileUrl)` | ER: `Homework.attachment_url`, `Homework_submission.file_url`; sequence `submitHomework`; REQ-17, 20, 21; рішення 7 |
 
 ### Примітка: розбіжності з ER-моделлю
 
@@ -112,3 +115,5 @@ ER-модель лишена без змін (8 сутностей: `Parent`, `S
 | 18 | `Homework Service` | `Data Access` | `IHomeworkRepository`, `ISubscriptionRepository` (читання) | ER; рішення 4 |
 | 19 | `Subscription Service` | `Data Access` | `ISubscriptionRepository` | sequence, процес |
 | 20 | `Data Access` | `Database` | `ISql` | ER |
+| 21 | `Homework Service` | `File Storage` | `IFileStorage` | `saveFile` у `createHomework`, `saveSubmission`; REQ-17, 20; рішення 7 |
+| 22 | `Backend API` | `File Storage` | `IFileStorage` | `getFile`: перегляд файлів ДЗ і здач; REQ-18, 21, 22; рішення 7 |
