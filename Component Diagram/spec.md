@@ -72,7 +72,7 @@ SMS-провайдер, OAuth/Identity-провайдер і зовнішні AP
 | 14 | `IUserRepository` | `Data Access` | `Account Service`, `Course Service`, `Homework Service`, `Notification Service` (читання) | створення, пошук, оновлення `Parent`, `Student`, `Teacher` | ER; рішення 6 |
 | 15 | `ICourseRepository` | `Data Access` | `Course Service` | `Course`, `Lesson` | ER |
 | 16 | `IHomeworkRepository` | `Data Access` | `Homework Service` | `Homework`, `Homework_submission` | ER |
-| 17 | `ISubscriptionRepository` | `Data Access` | `Subscription Service`, `Homework Service` (читання) | `findExpired(today)`, `updateStatus(subscriptionId, status)`, `createSubscription(...)`, `createPayment(...)`, `findByExternalPaymentId(externalPaymentId)` | sequence, процес; рішення 4 |
+| 17 | `ISubscriptionRepository` | `Data Access` | `Subscription Service`, `Homework Service` (читання) | `findExpired(today)`, `findByStudentAndCourse(studentId, courseId)`, `updateStatus(subscriptionId, status)`, `createSubscription(...)`, `createPayment(...)`, `findByExternalPaymentId(externalPaymentId)` | sequence REQ-31, REQ-32-closed, `openCourse`, `submitHomework`; процес; рішення 4 |
 | 18 | `ISql` | `Database` | `Data Access` | SQL-запити | ER |
 | 19 | `IWebAccess` | `Web UI` | користувачі (`Guest`, `Student`, `Parent`, `Teacher`, `Admin`) | дії в браузері: форми, перегляд каталогу, кабінети | REQ-04…07, 40; US-01…26 |
 
