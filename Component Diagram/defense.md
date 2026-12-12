@@ -4,7 +4,7 @@
 
 
 ## Топ-3 розбіжності + коміт-виправлення:
-- `ISubscriptionRepository` не мав операції отримання підписки за парою учень + курс. Були лише `findExpired`, `findByExternalPaymentId`, `updateStatus`, `createSubscription`, `createPayment`. Виправлено в [spec](), діаграму змінювати не довелось, бо нових залежностей не зʼявилось.
+- `ISubscriptionRepository` не мав операції отримання підписки за парою учень + курс. Були лише `findExpired`, `findByExternalPaymentId`, `updateStatus`, `createSubscription`, `createPayment`. Виправлено в [spec](https://github.com/grmaryna/MathHub/commit/47bb1ab3ce0cab361e5acc32e63721b9987755f9), діаграму змінювати не довелось, бо нових залежностей не зʼявилось.
 
 -  виправлено в [spec]() та діаграму виправлено в [diagram]()
 
