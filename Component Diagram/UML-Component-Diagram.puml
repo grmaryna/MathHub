@@ -28,6 +28,7 @@ rectangle "Межа системи" as SYS {
   component "Scheduler" as SCH <<service>>
   component "Data Access" as DA <<data access>>
   database "Database" as DB
+  component "File Storage" as FS <<storage>>
 
   interface IWebAccess
   interface IWebApi
@@ -46,6 +47,7 @@ rectangle "Межа системи" as SYS {
   interface IHomeworkRepository
   interface ISubscriptionRepository
   interface ISql
+  interface IFileStorage
 }
 
 component "Payment Gateway" as PG <<external>> #EEEEEE
@@ -80,6 +82,7 @@ ISubscriptionRepository -- DA
 ISql -- DB
 IPaymentRequest -- PG
 IEmailDelivery -- EP
+IFileStorage -- FS
 
 ' ===== Required (пунктир) =====
 UI ..> IWebApi : use
@@ -107,4 +110,6 @@ HW ..> IHomeworkRepository
 HW ..> ISubscriptionRepository : read
 SUB ..> ISubscriptionRepository
 DA ..> ISql
+HW ..> IFileStorage : saveFile
+API ..> IFileStorage : getFile
 @enduml
