@@ -38,3 +38,24 @@
 | 4 | `IEmailDelivery` | `Email Provider` | `Notification Service` | `Notification Service` → `Email Provider` |
  
 `Scheduler`, `Data Access` і `Database` межу не перетинають: вони взаємодіють лише з компонентами всередині системи.
+
+## Інтерфейси (provided / required)
+ 
+| № | Інтерфейс | Надає (provided) | Потребують (required) | Операції | Звідки |
+|--|--|--|--|--|--|
+| 1 | `IWebApi` | `Backend API` | `Web UI` | HTTP-ендпоінти за ролями: реєстрація і вхід, каталог, кабінети, `openCourse`, `submitHomework`, `getSubmissionResults`, оцінювання, оплата, адмін-операції | REQ-01…07, 40; повідомлення `Student` - система в sequence |
+| 2 | `IAccountService` | `Account Service` | `Backend API` | `registerUser`, `confirmEmail`, `authenticate`, `changePassword`, `createStudentByParent`, `inviteTeacher`, `getChildren` | REQ-01…05, 08…10, 47, 48 |
+| 3 | `ICourseService` | `Course Service` | `Backend API` | `getCatalog`, `createCourse`, `updateCourse`, `setCourseActive`, `addLesson`, `setRecordingUrl` | REQ-11…13, 15, 40, 44, 45, 49, 50 |
+| 4 | `IHomeworkService` | `Homework Service` | `Backend API` | `createHomework`, `getUngradedSubmissions`, `gradeSubmission` | REQ-17, 18, 22, 23 |
+| 5 | `IHomeworkAccess` | `Homework Service` | `Subscription Service` | `getHomework(courseId)`, `saveSubmission(studentId, homeworkId, file)`, `findGradedSubmissions(studentId, courseId)` | sequence `submitHomework`, `getSubmissionResults`; REQ-20, 21 |
+| 6 | `ISubscriptionAccess` | `Subscription Service` | `Backend API` | `openCourse(courseId)`, `submitHomework(homeworkId, file)`, `getSubmissionResults(courseId)` | sequence REQ-31, REQ-32-closed, REQ-32-history; процес, кроки 12-21 |
+| 7 | `ISubscriptionBilling` | `Subscription Service` | `Backend API` | `initiatePayment(courseId, promoCode)`, `cancelSubscription(subscriptionId)`, `createPromoCode`, `deactivatePromoCode` | REQ-25, 28, 29, 33…37, 42, 43 (поза sequence) |
+| 8 | `IPaymentCallback` | `Subscription Service` | `Payment Gateway` | `confirmPayment(studentId, courseId, paymentMethod, externalPaymentId, amount)` - `paymentConfirmed(externalPaymentId)` | sequence REQ-46; процес, кроки 6-11; REQ-25, 26, 46 |
+| 9 | `IPaymentRequest` | `Payment Gateway` | `Subscription Service` | `requestPayment(amount, studentId, courseId)` - результат (відхилено або таймаут 30 с, платіж `failed`) | REQ-27 (немає в sequence і процесі) |
+| 10 | `INotification` | `Notification Service` | `Account Service`, `Homework Service`, `Subscription Service` | `sendEmailConfirmation`, `sendTeacherInvitation`, `sendNewHomework`, `sendGradeResult`, `sendRenewalReminder` | REQ-01, 10, 19, 24, 30, 47 |
+| 11 | `IEmailDelivery` | `Email Provider` | `Notification Service` | `sendEmail(to, subject, body)` | REQ-19, 24 |
+| 12 | `IUserRepository` | `Data Access` | `Account Service`, `Course Service`, `Homework Service` | створення, пошук, оновлення `Parent`, `Student`, `Teacher` | ER |
+| 13 | `ICourseRepository` | `Data Access` | `Course Service` | `Course`, `Lesson` | ER |
+| 14 | `IHomeworkRepository` | `Data Access` | `Homework Service` | `Homework`, `Homework_submission` | ER |
+| 15 | `ISubscriptionRepository` | `Data Access` | `Subscription Service`, `Homework Service` (читання) | `findExpired(today)`, `updateStatus(subscriptionId, status)`, `createSubscription(...)`, `createPayment(...)`, `findByExternalPaymentId(externalPaymentId)` | sequence, процес |
+| 16 | `ISql` | `Database` | `Data Access` | SQL-запити | ER |
