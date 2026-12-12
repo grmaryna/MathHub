@@ -70,3 +70,26 @@
 | 16 | `IHomeworkRepository` | `Data Access` | `Homework Service` | `Homework`, `Homework_submission` | ER |
 | 17 | `ISubscriptionRepository` | `Data Access` | `Subscription Service`, `Homework Service` (читання) | `findExpired(today)`, `updateStatus(subscriptionId, status)`, `createSubscription(...)`, `createPayment(...)`, `findByExternalPaymentId(externalPaymentId)` | sequence, процес |
 | 18 | `ISql` | `Database` | `Data Access` | SQL-запити | ER |
+
+## Залежності
+ 
+| № | Від | До | Через інтерфейс | Звідки |
+|--|--|--|--|--|
+| 1 | `Web UI` | `Backend API` | `IWebApi` | REQ-05, 06, 07 |
+| 2 | `Backend API` | `Account Service` | `IAccountService` | REQ-01…05, 08…10 |
+| 3 | `Backend API` | `Course Service` | `ICourseService` | REQ-11…13, 15, 40 |
+| 4 | `Scheduler` | `Subscription Service` | `IDailyCheck` | sequence, процес |
+| 5 | `Payment Gateway` | `Subscription Service` | `IPaymentCallback` | sequence REQ-46, процес |
+| 6 | `Subscription Service` | `Payment Gateway` | `IPaymentRequest` | REQ-27 |
+| 7 | `Subscription Service` | `Course Service` | `ICourseCatalog` | `getCourseTerms`, `openCourse` |
+| 8 | `Subscription Service` | `Homework Service` | `IHomeworkAccess` | `submitHomework`, `getSubmissionResults` |
+| 9 | `Subscription Service` | `Notification Service` | `INotification` | REQ-30 |
+| 10 | `Homework Service` | `Course Service` | `ICourseCatalog` | REQ-17 |
+| 11 | `Homework Service` | `Notification Service` | `INotification` | REQ-19, 24 |
+| 12 | `Account Service` | `Notification Service` | `INotification` | REQ-01, 10, 47 |
+| 13 | `Notification Service` | `Email Provider` | `IEmailDelivery` | REQ-19, 24 |
+| 14 | `Account Service`, `Course Service`, `Homework Service` | `Data Access` | `IUserRepository` | ER |
+| 15 | `Course Service` | `Data Access` | `ICourseRepository` | ER |
+| 16 | `Homework Service` | `Data Access` | `IHomeworkRepository`, `ISubscriptionRepository` (читання) | ER; рішення 6 |
+| 17 | `Subscription Service` | `Data Access` | `ISubscriptionRepository` | sequence, процес |
+| 28 | `Data Access` | `Database` | `ISql` | ER |
