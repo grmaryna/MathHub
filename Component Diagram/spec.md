@@ -21,3 +21,20 @@
 |--|--|--|--|
 | `Payment Gateway` | підтверджує або відхиляє оплату | `Subscription Service`: шлюз повідомляє `confirmPayment`, система надсилає запит на оплату | REQ-25…27, 46 |
 | `Email Provider` | доставляє листи | `Notification Service` | REQ-01, 10, 19, 24, 30, 47 |
+
+## Межа системи
+ 
+**Всередині:** `Web UI`, `Backend API`, `Account Service`, `Course Service`, `Homework Service`, `Subscription Service`, `Notification Service`, `Scheduler`, `Data Access`, `Database`.
+ 
+**Ззовні:** `Payment Gateway`, `Email Provider`; користувачі `Guest`, `Student`, `Parent`, `Teacher`, `Admin` (актори).
+ 
+### Точки перетину межі
+ 
+| № | Інтерфейс | Provider | Consumer | Напрямок виклику |
+|--|--|--|--|--|
+| 1 | `IWebAccess` | `Web UI` | користувачі (`Guest`, `Student`, `Parent`, `Teacher`, `Admin`) | користувачі → `Web UI` |
+| 2 | `IPaymentCallback` | `Subscription Service` | `Payment Gateway` | `Payment Gateway` → `Subscription Service` |
+| 3 | `IPaymentRequest` | `Payment Gateway` | `Subscription Service` | `Subscription Service` → `Payment Gateway` |
+| 4 | `IEmailDelivery` | `Email Provider` | `Notification Service` | `Notification Service` → `Email Provider` |
+ 
+`Scheduler`, `Data Access` і `Database` межу не перетинають: вони взаємодіють лише з компонентами всередині системи.
